@@ -7,6 +7,8 @@
     "start": "node server.mjs",
     "celular": "node server.mjs --celular",
     "test": "node --test",
+    "test:scraper": "node scripts/testar-scraper.mjs",
+    "hinos": "node scripts/hinos.mjs",
     "apk": "node scripts/apk.mjs"
   },
   "engines": {
@@ -15,6 +17,10 @@
   "devDependencies": {
     "@capacitor/android": "^9.2.1",
     "@capacitor/cli": "^9.2.1",
-    "@capacitor/core": "^9.2.1"
+    "@capacitor/core": "^9.2.1",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0"
   }
 }

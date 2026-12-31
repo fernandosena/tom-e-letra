@@ -26,6 +26,11 @@ export function lerTom(s) {
   const m = /^\s*([A-G])([#b]?)(m?)\s*$/.exec(s || '');
   return m && { tonica: classe(m[1], m[2]), modo: m[3] ? 'menor' : 'maior' };
 }
+/** Tônica em que a música deve abrir para soar no tom escolhido. Sol maior e Mi menor têm o mesmo campo: vale o relativo. */
+export function tonicaPara(escolhido, original) {
+  if (escolhido.modo === original.modo) return escolhido.tonica;
+  return (escolhido.tonica + (escolhido.modo === 'maior' ? 9 : 3)) % 12;
+}
 export function transpor(acorde, passos, bemol) {
   const m = ACORDE.exec(acorde);
   if (!m) return acorde;
@@ -119,9 +124,41 @@ export function lerCifra(texto) {
   return saida;
 }
 
+/** "D7  G  (Passagem)" e "( G )" são linhas de acordes: tira o que não é acorde sem mudar as colunas. */
+function semRotulo(l) {
+  const s = l.replace(/(^|\s)\((?=\s)/g, '$1 ').replace(/\s\)(?=\s|$)/g, '  ').replace(/(^|\s)(\(\p{L}[^()]*\))/gu, (t, e, p) => (ehAcorde(p) ? t : linhaDeAcordes(p.slice(1, -1)) ? e + ' ' + p.slice(1, -1) + ' ' : ' '.repeat(t.length))).trimEnd();
+  if (/^\s*\((\p{L}+ \d+|passagem|solo|riff)\)\s*$/iu.test(l)) return ''; // "(Frase 2)" sozinho aponta para uma tablatura
+  return s.trim() && linhaDeAcordes(s) ? s : l;
+}
+/**
+ * Tira a cifra do meio do que foi copiado: "Selecionar tudo" traz a página inteira, com menus e a lista de acordes.
+ * { cifra, tom } ou null.
+ */
+export function recortarCifra(texto) {
+  const todas = texto.replace(/[\r\u200b-\u200d\u2060\ufeff]/g, '').replace(/\u00a0/g, ' ').split('\n').map(semRotulo), grupos = [];
+  const tab = (l) => /^\s*[A-Ga-g][#b]?\s*\|(.*-{2}|[-\d\s|]*(\(\d+x\))?\s*$)/.test(l || ''); // tablatura sai, com sua legenda e os acordes em cima dela
+  const linhas = todas.filter((l, i) => !tab(l) && !/^\s*(parte \d+ de \d+|\[tab\b[^\]]*\])\s*$/i.test(l) && !(linhaDeAcordes(l) && tab(todas[i + 1])));
+  linhas.forEach((l, i) => {
+    if (!linhaDeAcordes(l) && !/^\s*\[(?!ritmo|batida)[^\]]+\]/i.test(l)) return;
+    const g = grupos.at(-1);
+    if (g && i - g.fim <= 14) g.fim = i; else grupos.push({ ini: i, fim: i });
+  });
+  // linha de acordes com um verso embaixo é o que distingue a cifra da lista de acordes
+  const versos = (g) => { let n = 0; for (let i = g.ini; i <= g.fim; i++) if (linhaDeAcordes(linhas[i]) && /\p{L}{2}/u.test(linhas[i + 1] || '') && !linhaDeAcordes(linhas[i + 1])) n++; return n; };
+  const g = grupos.map((x) => ({ ...x, n: versos(x) })).sort((a, b) => b.n - a.n)[0];
+  if (!g || g.n < 2) return null;
+  let { fim } = g, k = fim;
+  while (linhaDeAcordes(linhas[k]) && linhas[k].trim().split(/\s+/).length === 1) k--;
+  if (fim - k >= 2) for (fim = k; !linhaDeAcordes(linhas[fim]); fim--); // um acorde por linha: são os desenhos do fim da página
+  if (linhas[fim + 1]?.trim()) fim++;
+  const antes = linhas.slice(0, g.ini).join('\n'); // com capotraste, os acordes escritos estão no tom da forma: "Tom: Bb (com forma de G)"
+  const tom = /\bforma (?:dos acordes )?(?:no tom )?de ([A-G][#b]?m?)(?![\w#])/.exec(antes) || /\b[Tt]om:?\s+([A-G][#b]?m?)(?![\w#])/.exec(antes);
+  return { cifra: linhas.slice(g.ini, fim + 1).join('\n'), tom: tom?.[1] || '' };
+}
+
 /** Volta das linhas para texto, com os acordes entre colchetes. */
 export const escreverCifra = (linhas) => linhas.map((l) => (l.tipo === 'secao' ? `[${l.texto}]`
-  : [...l.acordes].sort((a, b) => b.pos - a.pos).reduce((t, a) => t.slice(0, a.pos) + `[${a.nome}]` + t.slice(a.pos), l.texto))).join('\n');
+  : [...l.acordes].sort((a, b) => b.pos - a.pos).reduce((t, a) => t.slice(0, a.pos) + `[${a.nome}]` + t.slice(a.pos), l.texto.padEnd(Math.max(0, ...l.acordes.map((a) => a.pos)))))).join('\n'); // acorde depois do fim do verso precisa do espaço
 
 /** Quanto cada nota aparece nos acordes: a "impressão digital" harmônica da música. */
 export function perfilAcordes(linhas) {

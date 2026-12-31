@@ -36,7 +36,7 @@ h1 { font:400 1.35rem/1.15 var(--serif); text-wrap:balance; }
 .nota b { color:var(--texto); font-size:1.35rem; display:inline-block; min-width:3.2ch; text-align:left; }
 .barras { display:block; width:100%; height:clamp(84px,17dvh,140px); margin-top:10px; color:var(--acento); }
 .achados { width:100%; min-height:88px; }
-.ouvido { color:var(--fraco); min-height:1.5em; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ouvido { display:block; width:100%; color:var(--fraco); text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .mic { display:flex; align-items:center; justify-content:center; gap:10px; background:var(--acento); color:var(--sobre); font-weight:700; font-size:1.1rem; border-radius:32px; min-height:64px; padding:0 36px; margin-bottom:14px; }
 .ouvindo .mic { background:var(--alto); color:var(--texto); }
 .mic.mini { min-height:48px; min-width:48px; padding:0 12px; margin:0; flex:none; }
@@ -53,6 +53,11 @@ nav button[aria-current] { color:var(--texto); font-weight:700; } nav button[ari
 .item b { flex:none; min-width:48px; height:48px; border-radius:14px; background:var(--alto); display:grid; place-items:center; font:400 1.2rem var(--serif); padding:0 8px; }
 #candidatas .item { background:var(--plano); border-radius:18px; padding:8px 10px 8px 18px; margin-top:8px; }
 #candidatas .item + .item { display:none; }
+.escolhida { display:flex; align-items:center; gap:8px; background:var(--plano); border-radius:18px; padding:8px 6px 8px 18px; margin-bottom:8px; } .escolhida p { flex:1; color:var(--fraco); font-size:.875rem; } .escolhida b { display:block; color:var(--texto); font-size:1.05rem; }
+.fechar { width:44px; flex:none; display:grid; place-items:center; color:var(--fraco); } .fechar svg { width:20px; height:20px; }
+.listas { margin:4px 0 8px; background:var(--plano); } .listas button { flex:1; }
+.lista .chip.cantar { order:0; padding:0 14px; } .lista .fechar { margin-left:-8px; } .item .numero { flex:none; min-width:2.4ch; color:var(--acorde); font:400 1.1rem var(--serif); } .item .numero + span { flex:1; }
+#candidatas.varias .item + .item { display:flex; } #candidatas .pergunta { color:var(--fraco); text-align:center; margin-top:4px; }
 .pelo-nome { display:block; margin:8px auto 0; }
 .lista .tira { border:0; color:var(--fraco); font-weight:400; order:0; padding:0 4px; }
 .lista { list-style:none; padding:0; margin-top:10px; }
@@ -96,6 +101,10 @@ form { display:grid; gap:16px; margin-top:12px; }
 .palavra { display:inline-block; white-space:nowrap; }
 .painel { position:fixed; z-index:3; left:50%; transform:translateX(-50%); bottom:0; width:min(100%,640px); background:var(--plano); border-top:1.5px solid var(--linha); border-radius:20px 20px 0 0; padding:6px 10px calc(4px + env(safe-area-inset-bottom)); }
 .linha-campo { display:flex; align-items:center; }
+#tons { display:none; padding:4px 2px 8px; } .solto #tons,.tons-abertos #tons { display:block; } .tons-abertos .linha-tons .par { display:flex; }
+.solto .linha-tons .par { display:flex; flex:none; } .linha-tons { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--fraco); font-size:.95rem; }
+#notas-tom { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; margin-top:6px; }
+#notas-tom button { min-height:44px; border-radius:12px; background:var(--fundo); font-weight:700; } #notas-tom [aria-pressed=true] { background:var(--acento); color:var(--sobre); }
 #campo { flex:1; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
 #campo button { font-weight:700; font-size:1rem; line-height:1.15; border-radius:12px; padding:0; }
 #campo small { display:block; font-weight:400; font-size:.8rem; color:var(--fraco); }
@@ -133,10 +142,18 @@ form { display:grid; gap:16px; margin-top:12px; }
 .alerta span { flex:1; } #alerta-sim { flex:none; background:var(--acento); border-radius:12px; padding:0 12px; min-height:44px; font-weight:700; } #alerta-nao { flex:none; width:44px; display:grid; place-items:center; }
 #corrigir { display:block; margin:0 auto; color:var(--fraco); }
 .ajuda { color:var(--fraco); } .ajuda:empty { display:none; }
-#net { display:block; width:100%; margin:18px 0 10px; white-space:normal; }
+#cc-buscar { display:block; width:100%; margin:18px 0 10px; white-space:normal; }
 .grupo { display:flex; align-items:center; } .grupo button { min-width:46px; font-size:1.5rem; }
-.grupo output { min-width:2.4ch; text-align:center; color:var(--acorde); font:400 1.45rem var(--serif); }
+.grupo #c-tom { min-width:2.4ch; padding:0 4px; text-decoration:underline 2px var(--linha); text-underline-offset:.25em; text-align:center; color:var(--acorde); font:400 1.45rem var(--serif); }
 .letras button { font-weight:700; font-size:.95rem; } .letras button + button { font-size:1.45rem; }
 .flutua { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--painel,240px) + 12px); z-index:3; white-space:nowrap; }
+/* música do Cifra Club */
+#musica .barra { justify-content:flex-start; } #m-tentar { margin-bottom:20px; }
+#musica .par { width:fit-content; background:var(--plano); }
+.cifra-mono { font:14px/1.45 ui-monospace,"Roboto Mono",Consolas,monospace; white-space:pre; overflow-x:auto; margin:14px 0 24px; }
+.letra-pura { white-space:pre-line; font-size:1.1rem; line-height:1.6; margin:14px 0 24px; }
+.fonte { border-top:1px solid var(--linha); padding-top:14px; color:var(--fraco); font-size:.875rem; display:grid; gap:8px; }
+#cifra .fonte { margin-top:20px; justify-items:start; } .fonte .chip { white-space:normal; }
+.fonte a { color:var(--acorde); font-size:1rem; padding:10px 0; }
 @media (max-height:600px) { .tom,.ouvindo .tom { font-size:4rem; } .barras { height:56px; } .achados { min-height:56px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }

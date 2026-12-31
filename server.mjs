@@ -9,22 +9,23 @@ import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import iniciais from './musicas-iniciais.mjs';
 import { lerCifra, lerTom } from './public/lib/cifra.js';
 import { palavras } from './public/lib/letra.js';
+import { criarCifraClub, normalizeSongUrl } from './services/scraper/cifraclub.js';
+import { abrirCacheSqlite } from './services/scraper/cache-sqlite.js';
+import { descobrirPeloCanto, acharNoCifraClub } from './services/scraper/descobrir.js';
 
 const RAIZ = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(RAIZ, 'public');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 
-export function criarServidor(arquivoBanco) {
+/** cifraClub: o serviço de raspagem; sem ele as rotas /api/cifraclub não existem. */
+export function criarServidor(arquivoBanco, cifraClub = null) {
   const db = new DatabaseSync(arquivoBanco);
   db.exec(`CREATE TABLE IF NOT EXISTS musicas (
     id TEXT PRIMARY KEY, titulo TEXT NOT NULL, artista TEXT NOT NULL, tom TEXT NOT NULL,
     cifra TEXT NOT NULL, dono TEXT, criada INTEGER NOT NULL)`);
-  const semear = db.prepare(`INSERT INTO musicas VALUES (?,?,?,?,?,NULL,0)
-    ON CONFLICT(id) DO UPDATE SET titulo=excluded.titulo, artista=excluded.artista, tom=excluded.tom, cifra=excluded.cifra`);
-  for (const m of iniciais) semear.run(m.id, m.titulo, m.artista, m.tom, m.cifra);
+  db.exec('DELETE FROM musicas WHERE dono IS NULL'); // músicas iniciais de versões antigas
 
   const envios = new Map(); // ip → horários, para conter abuso
   const erro = (cod, msg) => Object.assign(new Error(msg), { cod });
@@ -32,7 +33,7 @@ export function criarServidor(arquivoBanco) {
     const t = req.headers['x-dono'];
     return typeof t === 'string' && t.length >= 20 ? createHash('sha256').update(t).digest('hex') : null;
   };
-  const publico = (m, dono) => ({ id: m.id, titulo: m.titulo, artista: m.artista, tom: m.tom, cifra: m.cifra, minha: !!dono && m.dono === dono, dominioPublico: m.dono === null });
+  const publico = (m, dono) => ({ id: m.id, titulo: m.titulo, artista: m.artista, tom: m.tom, cifra: m.cifra, minha: !!dono && m.dono === dono });
 
   async function corpo(req) {
     let n = 0; const p = [];
@@ -72,6 +73,35 @@ export function criarServidor(arquivoBanco) {
     return [200, publico({ ...m, id, dono }, dono)];
   }
 
+  async function apiCifraClub(req, url) {
+    if (!cifraClub) throw erro(404, 'Não encontrado.');
+    if (req.method !== 'GET') throw erro(405, 'Método não permitido.');
+    const rota = url.pathname.slice('/api/cifraclub/'.length);
+    if (rota === 'busca') {
+      const q = (url.searchParams.get('q') || '').trim();
+      if (q.length < 2 || q.length > 120) throw erro(400, 'Digite o nome da música.');
+      try { return await cifraClub.searchSongs(q); }
+      catch (e) { console.warn('[scraper] ' + e.message); throw erro(502, 'Não foi possível buscar no Cifra Club. Tente novamente.'); }
+    }
+    if (rota === 'descobrir') {
+      const texto = (url.searchParams.get('texto') || '').trim().slice(0, 600);
+      try { return await descobrirPeloCanto(cifraClub, texto); }
+      catch (e) { console.warn('[scraper] ' + e.message); throw erro(502, 'Não foi possível buscar no Cifra Club. Tente novamente.'); }
+    }
+    if (rota === 'pagina') {
+      const [title, artist] = ['title', 'artist'].map((k) => (url.searchParams.get(k) || '').slice(0, 120));
+      let achada; try { achada = await acharNoCifraClub(cifraClub, { title, artist }); } catch (e) { console.warn('[scraper] ' + e.message); throw erro(502, 'Não foi possível buscar no Cifra Club. Tente novamente.'); }
+      if (!achada) throw erro(404, 'Esta música não está no Cifra Club.');
+      return achada;
+    }
+    if (rota === 'musica') {
+      let endereco; try { endereco = normalizeSongUrl(url.searchParams.get('url')); } catch { throw erro(400, 'Endereço de música inválido.'); }
+      try { return await cifraClub.getSong(endereco); }
+      catch (e) { console.warn('[scraper] ' + e.message); throw erro(502, 'Não foi possível carregar a música. Tente novamente.'); }
+    }
+    throw erro(404, 'Não encontrado.');
+  }
+
   async function tratar(req, res) {
     try {
       const url = new URL(req.url, 'http://x');
@@ -84,6 +114,11 @@ export function criarServidor(arquivoBanco) {
       if (url.pathname === '/api/musicas' || url.pathname.startsWith('/api/musicas/')) {
         const [cod, dados] = await api(req, url);
         res.writeHead(cod, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+        return res.end(JSON.stringify(dados));
+      }
+      if (url.pathname.startsWith('/api/cifraclub/')) {
+        const dados = await apiCifraClub(req, url);
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
         return res.end(JSON.stringify(dados));
       }
       const arq = path.join(PUB, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
@@ -120,7 +155,9 @@ async function certificado(ips) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await mkdir(path.join(RAIZ, 'dados'), { recursive: true });
-  const { tratar } = criarServidor(path.join(RAIZ, 'dados', 'musicas.db'));
+  // A raspagem é só para estudo neste computador: fica desligada quando o app está hospedado na internet.
+  const cifraClub = process.env.HOSPEDADO ? null : criarCifraClub({ cache: abrirCacheSqlite(path.join(RAIZ, 'dados', 'cifraclub.db')) });
+  const { tratar } = criarServidor(path.join(RAIZ, 'dados', 'musicas.db'), cifraClub);
   const porta = Number(process.env.PORT) || 3000;
   if (process.env.HOSPEDADO) {
     http.createServer(tratar).listen(porta, () => console.log('No ar na porta ' + porta)); // HTTPS fica com a hospedagem

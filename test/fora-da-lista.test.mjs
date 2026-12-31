@@ -6,7 +6,7 @@ import { escreverCifra, lerCifra } from '../public/lib/cifra.js';
 import { DetectorTom, RastreadorTom } from '../public/lib/tom.js';
 import { Identificador, palavras } from '../public/lib/letra.js';
 import { cena } from './cenas.mjs';
-import iniciais from '../musicas-iniciais.mjs';
+import iniciais from './musicas-exemplo.mjs';
 const letra = lerCifra(iniciais[0].cifra).map((l) => l.texto).join('\n');
 globalThis.fetch = async (u) => ({ ok: true, status: 200, headers: new Map(), json: async () => (/foi%20na%20cruz/.test(u)
   ? [{ id: 1, trackName: 'Outra', artistName: 'X', plainLyrics: 'uma letra bem diferente que fala de mar e de sol e de vento nas tardes' }, { id: 3, trackName: 'Foi na Cruz', artistName: 'Z', plainLyrics: letra + ' porra' }, { id: 2, trackName: 'Foi na Cruz', artistName: 'Y', plainLyrics: letra }] : []) });

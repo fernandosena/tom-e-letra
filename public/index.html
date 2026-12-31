@@ -23,7 +23,8 @@
     <canvas id="barras" class="barras" aria-hidden="true"></canvas>
   </section>
   <section class="achados">
-    <p id="ouvido" class="ouvido"></p>
+    <div id="escolhida" class="escolhida" hidden><p>Música escolhida<b id="es-titulo"></b></p><button id="es-abrir" class="chip">Abrir já</button><button id="es-tirar" class="fechar" aria-label="Desfazer a escolha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <button id="ouvido" class="ouvido"></button>
     <div id="candidatas"></div>
   </section>
   <div id="lugar-painel"></div>
@@ -42,11 +43,21 @@
   </header>
   <p id="c-aviso" class="aviso" role="status"></p>
   <button id="nao-e" class="chip" hidden>Não é esta música</button>
-  <div class="fora"><button id="cifraclub" class="chip">Ver no Cifra Club</button><button id="cc-auto" class="chip" aria-pressed="true" hidden>Abrir sozinho</button></div>
+  <div class="fora"><button id="c-achar" class="chip" hidden>Buscar a cifra desta música</button></div>
   <article id="folha" class="folha"></article>
   <button id="retomar" class="principal flutua" hidden>Voltar a acompanhar</button>
   <button id="corrigir" class="chip">Corrigir acordes desta música</button>
+  <footer id="c-fonte" class="fonte" hidden>
+    <p id="c-origem"></p>
+    <p>Letras e cifras usadas para fins educacionais. Conteúdo pertence aos autores e ao Cifra Club (cifraclub.com.br).</p>
+    <a id="c-link" target="_blank" rel="noopener">Ver a música original no Cifra Club</a>
+    <button id="c-original" class="chip">Ver a cifra como no site, com tablaturas</button>
+  </footer>
   <section id="painel" class="painel" aria-label="Acordes">
+    <div id="tons">
+      <div class="linha-tons"><p>Já sabe o tom? Toque nele</p><div class="par" role="group" aria-label="Maior ou menor"><button data-tipo="maior">Maior</button><button data-tipo="menor">Menor</button></div></div>
+      <div id="notas-tom" role="group" aria-label="Escolher o tom"></div>
+    </div>
     <div class="linha-campo"><div id="campo" role="group" aria-label="Campo harmônico"></div>
       <button id="abrir" aria-expanded="true" aria-controls="acordes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <div id="acordes">
@@ -58,7 +69,7 @@
       </div>
     </div>
   <div class="controles">
-      <div class="grupo"><button data-passo="-1" aria-label="Baixar meio tom">−</button><output id="c-tom"></output><button data-passo="1" aria-label="Subir meio tom">+</button></div>
+      <div class="grupo"><button data-passo="-1" aria-label="Baixar meio tom">−</button><button id="c-tom" aria-label="Escolher o tom" aria-expanded="false"></button><button data-passo="1" aria-label="Subir meio tom">+</button></div>
       <button id="c-auto" class="chip" aria-pressed="true">Seguir tom</button>
       <div class="grupo letras"><button data-letra="-2" aria-label="Diminuir letra">A</button><button data-letra="2" aria-label="Aumentar letra">A</button></div>
     </div>
@@ -67,11 +78,38 @@
 
 <main id="repertorio" class="tela" hidden>
   <header class="topo"><h1>Músicas</h1><button id="nova" class="chip">Enviar música</button></header>
+  <div class="par listas" role="group" aria-label="Qual lista mostrar"><button data-lista="historico" aria-pressed="true">Histórico e busca</button><button data-lista="harpa" aria-pressed="false">Harpa Cristã</button></div>
   <input id="busca" type="search" placeholder="Buscar por nome, artista ou trecho" aria-label="Buscar música">
+  <div id="l-harpa" hidden><p id="h-aviso" class="ajuda" role="status"></p><ul id="h-lista" class="lista"></ul></div>
+  <div id="l-historico">
   <ul id="lista" class="lista"></ul>
-  <button id="net" class="chip" hidden></button>
-  <p id="net-aviso" class="ajuda" role="status"></p>
-  <ul id="net-lista" class="lista"></ul>
+  <button id="cc-buscar" class="chip" hidden></button>
+  <p id="cc-aviso" class="ajuda" role="status"></p>
+  <ul id="cc-lista" class="lista"></ul>
+  </div>
+  <footer class="fonte">
+    <p>Fonte: Cifra Club (cifraclub.com.br) — uso educacional</p>
+    <p>Letras e cifras usadas para fins educacionais. Conteúdo pertence aos autores e ao Cifra Club (cifraclub.com.br).</p>
+  </footer>
+</main>
+
+<main id="musica" class="tela" hidden>
+  <header class="topo barra">
+    <button id="m-voltar" class="icone" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="titulos"><h1 id="m-titulo"></h1><p id="m-artista"></p></div>
+  </header>
+  <p id="m-aviso" class="aviso" role="status"></p>
+  <button id="m-tentar" class="principal" hidden>Tentar novamente</button>
+  <div id="m-conteudo" hidden>
+    <div class="par" role="group" aria-label="O que mostrar"><button data-ver="cifra" aria-pressed="true">Cifra</button><button data-ver="letra" aria-pressed="false">Letra</button></div>
+    <pre id="m-cifra" class="cifra-mono" tabindex="0" aria-label="Cifra"></pre>
+    <div id="m-letra" class="letra-pura" hidden></div>
+  </div>
+  <footer class="fonte">
+    <p>Fonte: Cifra Club (cifraclub.com.br) — uso educacional</p>
+    <p>Letras e cifras usadas para fins educacionais. Conteúdo pertence aos autores e ao Cifra Club (cifraclub.com.br).</p>
+    <a id="m-link" target="_blank" rel="noopener">Ver a música original no Cifra Club</a>
+  </footer>
 </main>
 
 <main id="enviar" class="tela" hidden>
