@@ -4,7 +4,7 @@ import { Reamostrador, notaAtual, TAXA } from '../public/lib/tom.js';
 import { lerCifra, transpor, deduzirTom, nomeTom, lerTom, ehAcorde, perfilAcordes } from '../public/lib/cifra.js';
 import { readFileSync } from 'node:fs';
 import { Identificador, Seguidor, palavras, lerVoz } from '../public/lib/letra.js';
-import iniciais from '../musicas-iniciais.mjs';
+import iniciais from './musicas-exemplo.mjs';
 
 import { ouvir, rng } from './cenas.mjs';
 test('ruído puro não gera tom confiante', () => {

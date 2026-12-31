@@ -14,9 +14,8 @@ test('enviar, listar, proteger e apagar música', async () => {
   const r = await ch('POST', '/api/musicas', A, nova); assert.equal(r.status, 201);
   const { id } = await r.json();
   const lista = await (await ch('GET', '/api/musicas', B)).json();
-  assert.equal(lista.length, 7); assert.equal(lista.find((m) => m.id === id).minha, false);
+  assert.equal(lista.length, 1); assert.equal(lista.find((m) => m.id === id).minha, false);
   assert.equal((await ch('DELETE', '/api/musicas/' + id, B)).status, 403);
-  assert.equal((await ch('DELETE', '/api/musicas/dp-santo', B)).status, 403);
   assert.equal((await ch('PUT', '/api/musicas/' + id, A, { ...nova, titulo: 'Outro' })).status, 200);
   assert.equal((await ch('DELETE', '/api/musicas/' + id, A)).status, 200);
   assert.equal((await fetch(u + '/..%2fserver.mjs')).status, 404);

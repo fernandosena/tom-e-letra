@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lerAcorde, montar, banda, campoHarmonico, AFINACAO, hz } from '../public/lib/acordes.js';
-import { lerCifra, silabas, silabaEm, lerTom, transpor, usaBemol } from '../public/lib/cifra.js';
+import { lerCifra, silabas, silabaEm, lerTom, transpor, usaBemol, tonicaPara } from '../public/lib/cifra.js';
 import { VigiaTom, Confirmador } from '../public/lib/vigia.js';
-import iniciais from '../musicas-iniciais.mjs';
+import iniciais from './musicas-exemplo.mjs';
 const NOTAS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const SUF = ['', 'm', '7', 'm7', '7M', '°', '°7', 'm7(b5)', 'sus4', 'sus2', '6', 'm6', '9', 'add9', 'aug', '7sus4', 'm7M', 'm9'];
 const todos = NOTAS.flatMap((n) => SUF.map((s) => n + s));
@@ -66,4 +66,9 @@ test('vigia: adota uma vez, ignora desafinação lenta e avisa só no salto', ()
   assert.deepEqual(ev.splice(0), ['adotar9']);
   ouvir(10, 8); v.recusar(); ouvir(10, 20); assert.deepEqual(ev.splice(0), ['avisar10']);
   ouvir(0, 6); assert.equal(v.aceitar(), 0); ouvir(0, 10); assert.deepEqual(ev, ['avisar0']);
+});
+test('tom escolhido por quem canta: no outro modo, vale o relativo', () => {
+  const t = (s) => lerTom(s), em = (a, b) => tonicaPara(t(a), t(b));
+  assert.equal(em('A', 'G'), t('A').tonica); assert.equal(em('Bm', 'Em'), t('B').tonica);
+  assert.equal(em('G', 'Am'), t('E').tonica); assert.equal(em('Em', 'C'), t('G').tonica);
 });

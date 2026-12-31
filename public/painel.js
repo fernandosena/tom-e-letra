@@ -1,6 +1,6 @@
 // Painel inferior da cifra: campo harmônico e acordes desenhados para o instrumento escolhido.
 import { montar, banda, lerAcorde, campoHarmonico, AFINACAO, hz } from './lib/acordes.js';
-import { nomeTom, nomeNota } from './lib/cifra.js';
+import { nomeTom, nomeNota, lerTom } from './lib/cifra.js';
 
 export const INSTRUMENTOS = { violao: 'Violão', teclado: 'Teclado', guitarra: 'Guitarra', baixo: 'Baixo' };
 const ORDEM = ['baixo', 'violao', 'guitarra', 'teclado'];
@@ -46,20 +46,31 @@ function teclas(m, nome) {
   return d();
 }
 
-export function criarPainel(raiz, { ler, por, aoTrocar }) {
+export function criarPainel(raiz, { ler, por, aoTrocar, aoEscolherTom }) {
   const q = (s) => raiz.querySelector(s);
   let inst = INSTRUMENTOS[ler('instrumento')] ? ler('instrumento') : 'violao', junto = ler('junto') === '1', modo = ler('modo') === 'todos' ? 'todos' : 'segue', solto = false; // solto: na tela Ouvir, sem música para acompanhar
   let aberto = ler('painel') ? ler('painel') === '1' : innerHeight >= 680;
   let tom = null, verso = [], fixo = null;
+  let escolhido = null, tipo = 'maior'; // tom escolhido por quem canta, na tela Ouvir
   const faixa = (m) => m.notas && [Math.min(...m.notas), Math.max(...m.notas)];
 
+  function desenharTons() {
+    raiz.querySelectorAll('[data-tipo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tipo === tipo)));
+    q('#notas-tom').replaceChildren(...Array.from({ length: 12 }, (_, tonica) => {
+      const b = document.createElement('button'), t = { tonica, modo: tipo }; b.textContent = nomeTom(t);
+      b.setAttribute('aria-pressed', String(!!escolhido && nomeTom(escolhido) === nomeTom(t)));
+      b.onclick = () => aoEscolherTom(t);
+      return b;
+    }));
+  }
   function desenharCampo() {
     q('#campo').replaceChildren(...(tom ? campoHarmonico(tom) : []).map(({ nome, grau }) => {
       const b = document.createElement('button'), g = document.createElement('small');
       b.append(nome); g.textContent = grau; b.append(g);
       b.classList.toggle('no-verso', verso.some((v) => mesma(v, nome)));
-      b.setAttribute('aria-pressed', String(fixo === nome));
-      b.onclick = () => escolher(nome);
+      const t = solto && lerTom(nome); // na tela Ouvir, tocar no acorde escolhe o tom (o diminuto não é tom)
+      b.setAttribute('aria-pressed', String(t ? !!escolhido && nomeTom(escolhido) === nomeTom(t) : fixo === nome));
+      b.onclick = () => (t ? aoEscolherTom(t) : escolher(nome));
       return b;
     }));
   }
@@ -95,17 +106,19 @@ export function criarPainel(raiz, { ler, por, aoTrocar }) {
     const [a, z] = faixa(b[inst]);
     q('#dica').textContent = `${foco}: ${Math.round(hz(a))} a ${Math.round(hz(z))} Hz. ${DICA[inst]}`;
   }
-  function tudo() { desenharCampo(); desenharAcordes(); }
+  function tudo() { desenharTons(); desenharCampo(); desenharAcordes(); }
   function escolher(nome) { fixo = fixo === nome ? null : nome; if (fixo && !aberto) abrir(true); tudo(); }
   function abrir(v) { aberto = v; por('painel', v ? '1' : '0'); desenharAcordes(); }
 
   raiz.querySelectorAll('[data-inst]').forEach((b) => { b.onclick = () => { inst = b.dataset.inst; por('instrumento', inst); desenharAcordes(); }; });
   raiz.querySelectorAll('[data-modo]').forEach((b) => { b.onclick = () => { modo = b.dataset.modo; por('modo', modo); desenharAcordes(); }; });
+  raiz.querySelectorAll('[data-tipo]').forEach((b) => { b.onclick = () => { tipo = b.dataset.tipo; desenharTons(); }; });
   q('#junto').onclick = () => { junto = !junto; por('junto', junto ? '1' : '0'); desenharAcordes(); };
   q('#abrir').onclick = () => abrir(!aberto);
   new ResizeObserver(() => { document.documentElement.style.setProperty('--painel', raiz.offsetHeight + 'px'); aoTrocar?.(); }).observe(raiz);
   return {
     tom(t) { tom = t; fixo = null; tudo(); },
+    escolhido(t) { escolhido = t; if (t) tipo = t.modo; tudo(); },
     /** Na tela Ouvir não há verso para acompanhar: mostra o campo inteiro. */
     soltar(v) { if (solto === v) return; solto = v; verso = []; fixo = null; raiz.classList.toggle('solto', v); tudo(); },
     /** acordes (já transpostos) do verso atual */
