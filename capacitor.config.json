@@ -1,0 +1,1 @@
+{ "appId": "br.com.tomeletra.app", "appName": "Tom e Letra", "webDir": "public", "android": { "backgroundColor": "#260d18" }, "plugins": { "SystemBars": { "style": "DARK" } } }

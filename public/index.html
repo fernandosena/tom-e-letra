@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#260d18">
+<title>Tom e Letra</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icone.svg">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="vendor/vosk.js" defer></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main id="ouvir" class="tela">
+  <header class="topo"><h1>Tom e Letra</h1><span id="voz" class="estado" role="status"></span></header>
+  <section class="palco">
+    <p id="tom" class="tom vago">Cante</p>
+    <div id="certeza" hidden><div class="trilha"><i id="certeza-barra"></i></div><p><b id="certeza-n"></b> <span id="outros"></span></p></div>
+    <p id="detalhe" class="detalhe">e eu encontro o tom e a música</p>
+    <p class="nota" id="linha-nota">Nota agora <b id="nota">–</b></p>
+    <canvas id="barras" class="barras" aria-hidden="true"></canvas>
+  </section>
+  <section class="achados">
+    <p id="ouvido" class="ouvido"></p>
+    <div id="candidatas"></div>
+  </section>
+  <div id="lugar-painel"></div>
+  <div class="acoes">
+    <button id="ver-campo" class="chip" aria-pressed="false">Campo harmônico</button>
+    <button id="ligar" class="mic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span id="ligar-txt">Ouvir</span></button>
+  </div>
+</main>
+
+<main id="cifra" class="tela" hidden>
+  <header class="topo barra">
+    <button id="voltar" class="icone" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="titulos"><h1 id="c-titulo"></h1><p id="c-artista"></p></div>
+    <button id="c-ouvir" class="mic mini" aria-label="Ouvir"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><canvas id="c-barras" aria-hidden="true"></canvas></button>
+  <div id="alerta" class="alerta" role="status" hidden><span id="alerta-txt"></span><button id="alerta-sim"></button><button id="alerta-nao" aria-label="Manter o tom atual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  </header>
+  <p id="c-aviso" class="aviso" role="status"></p>
+  <button id="nao-e" class="chip" hidden>Não é esta música</button>
+  <div class="fora"><button id="cifraclub" class="chip">Ver no Cifra Club</button><button id="cc-auto" class="chip" aria-pressed="true" hidden>Abrir sozinho</button></div>
+  <article id="folha" class="folha"></article>
+  <button id="retomar" class="principal flutua" hidden>Voltar a acompanhar</button>
+  <button id="corrigir" class="chip">Corrigir acordes desta música</button>
+  <section id="painel" class="painel" aria-label="Acordes">
+    <div class="linha-campo"><div id="campo" role="group" aria-label="Campo harmônico"></div>
+      <button id="abrir" aria-expanded="true" aria-controls="acordes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div id="acordes">
+      <div id="desenhos"></div>
+      <div id="mapa" hidden><div id="trilho" aria-hidden="true"></div><p id="dica"></p></div>
+      <div class="modos"><div class="par" role="group" aria-label="Quais acordes mostrar"><button data-modo="segue">Acompanhar</button><button data-modo="todos">Todos</button></div><button id="junto" class="chip">Em banda</button></div>
+      <div class="instrumentos" role="group" aria-label="Instrumento">
+        <button data-inst="violao">Violão</button><button data-inst="teclado">Teclado</button><button data-inst="guitarra">Guitarra</button><button data-inst="baixo">Baixo</button>
+      </div>
+    </div>
+  <div class="controles">
+      <div class="grupo"><button data-passo="-1" aria-label="Baixar meio tom">−</button><output id="c-tom"></output><button data-passo="1" aria-label="Subir meio tom">+</button></div>
+      <button id="c-auto" class="chip" aria-pressed="true">Seguir tom</button>
+      <div class="grupo letras"><button data-letra="-2" aria-label="Diminuir letra">A</button><button data-letra="2" aria-label="Aumentar letra">A</button></div>
+    </div>
+  </section>
+</main>
+
+<main id="repertorio" class="tela" hidden>
+  <header class="topo"><h1>Músicas</h1><button id="nova" class="chip">Enviar música</button></header>
+  <input id="busca" type="search" placeholder="Buscar por nome, artista ou trecho" aria-label="Buscar música">
+  <ul id="lista" class="lista"></ul>
+  <button id="net" class="chip" hidden></button>
+  <p id="net-aviso" class="ajuda" role="status"></p>
+  <ul id="net-lista" class="lista"></ul>
+</main>
+
+<main id="enviar" class="tela" hidden>
+  <header class="topo barra"><button id="cancelar" class="icone" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="e-tela">Enviar música</h1></header>
+  <form id="form">
+    <label>Nome da música<input name="titulo" required maxlength="120"></label>
+    <label>Artista ou compositor<input name="artista" maxlength="120"></label>
+    <label>Tom original (se vazio, o app descobre pelos acordes)<input name="tom" maxlength="4" placeholder="G, Bb, F#m" autocapitalize="characters"></label>
+    <label>Letra com cifra<textarea name="cifra" required rows="14" spellcheck="false" placeholder="[Refrão]&#10;G           C&#10;Cole a letra com os acordes em cima&#10;&#10;ou use [G]acordes entre [C]colchetes"></textarea></label>
+    <label class="marca"><input type="checkbox" name="direito" required><span>A música é minha ou tenho autorização para publicá-la. Ela ficará visível para todos os usuários.</span></label>
+    <p id="e-ajuda" class="ajuda" hidden>Escreva o acorde entre colchetes antes da sílaba, como em sal[G]var. A correção fica neste celular.</p>
+    <p id="e-erro" class="erro" role="alert"></p>
+    <button class="principal">Publicar</button>
+    <button type="button" id="apagar" class="perigo" hidden>Apagar música</button>
+  </form>
+</main>
+
+<nav id="abas"><button data-tela="ouvir" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>Ouvir</button><button data-tela="repertorio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Músicas</button></nav>
+</body>
+</html>

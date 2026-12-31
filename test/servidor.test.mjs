@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { criarServidor } from '../server.mjs';
+test('enviar, listar, proteger e apagar música', async () => {
+  const s = criarServidor(':memory:'), h = http.createServer(s.tratar);
+  await new Promise((r) => h.listen(0, '127.0.0.1', r));
+  const u = `http://127.0.0.1:${h.address().port}`;
+  const ch = (m, p, dono, b) => fetch(u + p, { method: m, headers: { 'x-dono': dono }, body: b && JSON.stringify(b) });
+  const A = 'a'.repeat(30), B = 'b'.repeat(30);
+  const nova = { titulo: 'Minha canção', artista: 'Eu', tom: 'D', cifra: '[D]Esta é a minha nova canção de teste para [A]cantar', tenhoDireito: true };
+  assert.equal((await ch('POST', '/api/musicas', A, { ...nova, tenhoDireito: false })).status, 400);
+  assert.equal((await ch('POST', '/api/musicas', A, { ...nova, cifra: 'curta' })).status, 400);
+  const r = await ch('POST', '/api/musicas', A, nova); assert.equal(r.status, 201);
+  const { id } = await r.json();
+  const lista = await (await ch('GET', '/api/musicas', B)).json();
+  assert.equal(lista.length, 7); assert.equal(lista.find((m) => m.id === id).minha, false);
+  assert.equal((await ch('DELETE', '/api/musicas/' + id, B)).status, 403);
+  assert.equal((await ch('DELETE', '/api/musicas/dp-santo', B)).status, 403);
+  assert.equal((await ch('PUT', '/api/musicas/' + id, A, { ...nova, titulo: 'Outro' })).status, 200);
+  assert.equal((await ch('DELETE', '/api/musicas/' + id, A)).status, 200);
+  assert.equal((await fetch(u + '/..%2fserver.mjs')).status, 404);
+  h.closeAllConnections(); h.close(); s.fechar();
+});

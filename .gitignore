@@ -1,0 +1,5 @@
+node_modules/
+dados/
+certs/
+*.apk
+public/musicas.json
